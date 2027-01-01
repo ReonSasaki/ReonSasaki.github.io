@@ -86,3 +86,43 @@ a:hover { color: $sky; }
   }
   .wrapper { padding-left: 14px; padding-right: 14px; }
 }
+
+/* ===== ILC目次メニュー（右上・三本線） ===== */
+.ilc-nav {
+  position: fixed;
+  top: 74px;
+  right: 16px;
+  z-index: 100;
+  text-align: left;
+}
+.ilc-nav summary {
+  list-style: none;
+  cursor: pointer;
+  width: 44px; height: 44px;
+  line-height: 44px;
+  text-align: center;
+  font-size: 22px;
+  color: #1f639e;
+  background: #ffffff;
+  border: 1px solid #c3dcee;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(31, 99, 158, 0.18);
+}
+.ilc-nav summary::-webkit-details-marker { display: none; }
+.ilc-nav nav {
+  margin-top: 8px;
+  width: 300px;
+  max-width: 82vw;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #c3dcee;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(31, 99, 158, 0.20);
+  padding: 12px 16px;
+}
+.ilc-nav nav strong { display: block; margin-bottom: 6px; color: #1f639e; }
+.ilc-nav nav a { display: block; padding: 5px 0; font-size: 14.5px; line-height: 1.5; border-top: 1px solid #eaf4fb; }
+@media screen and (max-width: 600px) {
+  .ilc-nav { top: 66px; right: 10px; }
+}
