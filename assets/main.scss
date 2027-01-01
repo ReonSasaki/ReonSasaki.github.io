@@ -126,3 +126,15 @@ a:hover { color: $sky; }
 @media screen and (max-width: 600px) {
   .ilc-nav { top: 66px; right: 10px; }
 }
+
+/* ===== 図のキャプションと本文の組版 ===== */
+.ilc p { text-align: justify; text-justify: inter-ideograph; letter-spacing: 0.02em; }
+.ilc .figcap {
+  text-align: center;
+  font-size: 0.9em;
+  line-height: 1.7;
+  color: #24313a;
+  max-width: 94%;
+  margin: 0.3em auto 1.8em;
+}
+.ilc strong { color: #1f639e; }
