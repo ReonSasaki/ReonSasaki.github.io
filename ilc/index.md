@@ -6,6 +6,17 @@ permalink: /ilc/
 
 # 反復学習制御（ILC）実践入門
 
+**このページでわかること**
+
+- ILCとは何か（人間の「慣れ」との対応で理解する）
+- 学習更新則 $u_{k+1}=Q(u_k+Le_k)$ の読み方
+- 図2のシミュレーションを再現するPythonコード
+- 無料分（第0〜3章）と有料分の全体像
+
+---
+
+## 1. まず結論
+
 同じ軌道を，何度も繰り返し動かす．
 
 そのたびに，ほぼ同じ追従誤差が出る．
@@ -13,6 +24,10 @@ permalink: /ilc/
 「前回の誤差が分かっているのだから，次回はその分だけ先回りして入力を修正すればよい」
 
 これが反復学習制御（iterative learning control, ILC）の考え方である[1]．
+
+> **一文で言うと**：ILCは，試行の合間に，前回の誤差を使って次回の入力波形を修正するフィードフォワード手法である．試行中ではなく，試行と試行の「間」で学習する点が，通常のフィードバックと異なる．
+
+## 2. 人間の「慣れ」を制御に落とし込む
 
 たとえるなら，同じコースを何周も走るドライバーのようなものである．
 
@@ -22,19 +37,12 @@ permalink: /ilc/
 
 周回を重ねるほど，ラインは理想に近づく．
 
-ILCは，この「経験に基づく先回り」を，制御入力の更新則として定式化した手法である．
-
-## 人間の「慣れ」を制御に落とし込む
-
 人間が繰り返しによって上手くなる過程は，次のように分解できる．
 
-まず，やってみる．
-
-結果を見て，理想とのずれを覚える．
-
-次回は，そのずれの分だけ動作を修正する．
-
-これを繰り返すうちに，ずれは小さくなっていく．
+1. まず，やってみる
+2. 結果を見て，理想とのずれを覚える
+3. 次回は，そのずれの分だけ動作を修正する
+4. 繰り返すうちに，ずれは小さくなっていく
 
 ILCは，まさにこの過程をそのまま数式にしたものである．
 
@@ -67,15 +75,86 @@ ILCでも同じで，誤差の時間波形 $e_k$ をそのまま使って，入�
 
 いつ，どれだけ修正すれば収束するのか，という形で定量的に扱うための枠組みである[1][2]．
 
+## 3. 基本構造と記号
+
 ![ILCのブロック線図](ilc_block.svg)
 
 図1　ILCの基本構造．前回の制御入力 $u_k$ と追従誤差 $e_k$ から，次回の制御入力 $u_{k+1}$ を作る．$L$ は学習則，$Q$ はロバスト化のためのフィルタである[2]．
 
+本教材で使う記号は次の通りである．
+
+| 記号 | 意味 |
+|---|---|
+| $k$ | 試行の番号（$k=0,1,2,\dots$） |
+| $t$ | 試行内の時刻（サンプル） |
+| $r$ | 目標軌道（全試行で共通） |
+| $u_k$ | 試行 $k$ の制御入力（波形全体） |
+| $y_k$ | 試行 $k$ の出力 |
+| $e_k=r-y_k$ | 試行 $k$ の追従誤差 |
+| $P(z)$ | 制御対象（プラント） |
+| $L$ | 学習則（学習率を含む） |
+| $Q$ | Qフィルタ（高周波の学習を抑える） |
+
+読み方のポイントは，**時間軸と試行軸の2軸**である．
+
+フィードバックは時間軸の中で誤差に反応するが，ILCは試行軸の方向に誤差を減らしていく．
+
+この2軸の見方が，第3章以降の離散化と実装の基礎になる．
+
+## 4. まず動かしてみる
+
 ![誤差の収束](ilc_convergence.svg)
 
-図2　学習による追従誤差の低減（Pythonシミュレーション，学習率0.6）．初回試行では大きな誤差が残るが，試行を重ねるごとに誤差が減少していく様子が確認できる．
+図2　学習による追従誤差の低減（Pythonシミュレーション，学習率0.6）．初回試行では大きな誤差が残るが，試行を重ねるごとに誤差が減少していく（RMS誤差 約1.41 → 約0.04，15試行）．
 
-## この教材の進め方
+図2は，次のコードでそのまま再現できる．
+
+制御対象は1次遅れ系 $P(z)=\dfrac{0.05}{z-0.95}$，目標は正弦波状の軌道である．
+
+```python
+import numpy as np
+
+N = 200                                   # 1試行のサンプル数
+t = np.arange(N)
+r = 2 * np.sin(2 * np.pi * t / N)         # 目標軌道
+r[:10] = 0.0                              # 立ち上がり前の区間は0
+a, b = 0.95, 0.05                         # プラント y[k+1] = a*y[k] + b*u[k]
+gamma = 0.6                               # 学習率
+
+u = np.zeros(N)                           # 初回入力はゼロ
+for trial in range(15):
+    # 1試行ぶんシミュレーション
+    y = np.zeros(N); x = 0.0
+    for i in range(N):
+        x = a * x + b * u[i]
+        y[i] = x
+    e = r - y                             # 追従誤差
+    rms = np.sqrt(np.mean(e**2))
+    print(f"trial {trial+1:2d}: RMS error = {rms:.4f}")
+    # 学習更新：誤差を1サンプル進めて加える（位相進み補償）
+    u = u + gamma * np.roll(e, -1)
+```
+
+コードを読むときの対応関係は次の通りである．
+
+- `np.roll(e, -1)` … 誤差を1サンプル早める操作．プラントの遅れを先回りして補償する
+- `gamma` … 学習率．大きくすれば速く減るが，大きすぎると発散する（第4章）
+- ループの外側（試行ループ）で更新する … ILCの更新は試行の「間」で行う
+
+まず手元で学習率を変えてみると，収束の速さと不安定化の境目が体感できる．
+
+これが，後の収束条件の章を読むときの土台になる．
+
+## 5. よくあるつまずき
+
+先に失敗パターンを挙げておく．詳細は各章で扱う．
+
+- **学習率を上げすぎて発散する**：誤差が減るどころか試行ごとに増える．まず小さめ（0.3〜0.6程度）から始める
+- **位相のずれを無視する**：プラントの遅れぶんを進めずに誤差を加えると，修正が裏目に出る時刻が出る
+- **初期状態が毎回違う**：学習は「毎回同じ条件」を前提にする．原点復帰の再現性が前提条件になる
+- **繰り返さない外乱まで直そうとする**：非反復性の外乱は学習では消えない．フィードバックの仕事である
+
+## 6. この教材の進め方
 
 理論だけでは終わらせない．
 
@@ -91,7 +170,11 @@ ILCでも同じで，誤差の時間波形 $e_k$ をそのまま使って，入�
 
 その先の設計論（ロバスト化，最適化，多変数化，実機応用）は有料分で扱う予定である．
 
-## 目次
+なお，本ページの図は，すべて本文中のPythonコードで再現できる．
+
+数値が合わない場合は，コードと図のどちらかが古いので，その旨を指摘してほしい．
+
+## 7. 目次
 
 ### 無料公開分
 
@@ -152,16 +235,25 @@ ILCでも同じで，誤差の時間波形 $e_k$ をそのまま使って，入�
 - 入力飽和と安全制約
 - 学習の停止条件と異常検知
 
-## 参考文献
+## 8. 参考文献
 
-[1] S. Arimoto, S. Kawamura, and F. Miyazaki, "Bettering operation of robots by learning," *Journal of Robotic Systems*, vol. 1, no. 2, pp. 123–140, 1984. doi: 10.1002/rob.4620010203.
+[1] S. Arimoto, S. Kawamura, and F. Miyazaki, "Bettering operation of robots by learning," *Journal of Robotic Systems*, vol. 1, no. 2, pp. 123–140, 1984. doi: [10.1002/rob.4620010203](https://doi.org/10.1002/rob.4620010203).
 
-[2] D. A. Bristow, M. Tharayil, and A. G. Alleyne, "A survey of iterative learning control: A learning-based method for high-performance tracking control," *IEEE Control Systems Magazine*, vol. 26, no. 3, pp. 96–114, Jun. 2006. doi: 10.1109/MCS.2006.1636313.
+[2] D. A. Bristow, M. Tharayil, and A. G. Alleyne, "A survey of iterative learning control: A learning-based method for high-performance tracking control," *IEEE Control Systems Magazine*, vol. 26, no. 3, pp. 96–114, Jun. 2006. doi: [10.1109/MCS.2006.1636313](https://doi.org/10.1109/MCS.2006.1636313).
 
-[3] B. A. Francis and W. M. Wonham, "The internal model principle for linear multivariable regulators," *Applied Mathematics and Optimization*, vol. 2, no. 2, pp. 170–194, 1975. doi: 10.1007/BF01447855.
+[3] B. A. Francis and W. M. Wonham, "The internal model principle for linear multivariable regulators," *Applied Mathematics and Optimization*, vol. 2, no. 2, pp. 170–194, 1975. doi: [10.1007/BF01447855](https://doi.org/10.1007/BF01447855).
 
 [4] G. C. Goodwin, S. F. Graebe, and M. E. Salgado, *Control System Design*. Upper Saddle River, NJ: Prentice Hall, 2001.
 
-[5] H.-S. Ahn, Y. Chen, and K. L. Moore, "Iterative learning control: Brief survey and categorization," *IEEE Transactions on Systems, Man, and Cybernetics, Part C: Applications and Reviews*, vol. 37, no. 6, pp. 1099–1121, Nov. 2007. doi: 10.1109/TSMCC.2007.905759.
+[5] H.-S. Ahn, Y. Chen, and K. L. Moore, "Iterative learning control: Brief survey and categorization," *IEEE Transactions on Systems, Man, and Cybernetics, Part C: Applications and Reviews*, vol. 37, no. 6, pp. 1099–1121, Nov. 2007. doi: [10.1109/TSMCC.2007.905759](https://doi.org/10.1109/TSMCC.2007.905759).
 
 [6] S. Skogestad and I. Postlethwaite, *Multivariable Feedback Control: Analysis and Design*, 2nd ed. Chichester: Wiley, 2005.
+
+## 9. 関連リンク
+
+- [制御工学ブログ（岡島寛，熊本大学）](https://blog.control-theory.com/) … 伝達関数・状態方程式の基礎解説．本教材の第1章の前提知識の補完に
+- [Iterative learning control（Algorithm, Tamás Nagy）](https://algorithm.tamnd.com/iterative-learning-control/) … ILCを平易な英語でまとめた個人ページ．擬似コード付き
+
+---
+
+更新履歴：2027-01-01 初版公開
