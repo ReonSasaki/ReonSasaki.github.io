@@ -1,6 +1,88 @@
 ---
-# Only the main Sass file needs front matter (the dashes are enough)
 ---
-$content-width: 90%;
 
 @import "minima";
+
+/* ===== サイト全体：空色ベースの控えめなアクセント ===== */
+$sky: #2f7fc4;
+$sky-dark: #1f639e;
+$sky-pale: #eaf4fb;
+$sky-pale2: #f5fafd;
+$ink: #24313a;
+
+.site-header { border-top: 4px solid $sky; border-bottom: 1px solid #d7e7f3; }
+.site-title, .site-title:visited { color: $sky-dark; }
+a { color: $sky-dark; }
+a:hover { color: $sky; }
+
+/* ===== ILC教材ページ ===== */
+.ilc {
+  color: $ink;
+  line-height: 1.9;
+  font-size: 16.5px;
+  word-break: normal;
+  overflow-wrap: anywhere;
+
+  h2 {
+    margin: 2.2em 0 0.8em;
+    padding: 0.35em 0.7em;
+    border-left: 5px solid $sky;
+    background: $sky-pale2;
+    font-size: 1.45em;
+    line-height: 1.4;
+  }
+  h3 { margin: 1.8em 0 0.6em; color: $sky-dark; font-size: 1.15em; }
+
+  blockquote {
+    margin: 1.2em 0;
+    padding: 0.8em 1.1em;
+    background: $sky-pale;
+    border-left: 4px solid $sky;
+    color: $ink;
+    font-style: normal;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 0.95em;
+  }
+  th { background: $sky-pale; border: 1px solid #c3dcee; padding: 0.45em 0.8em; text-align: left; }
+  td { border: 1px solid #d7e7f3; padding: 0.45em 0.8em; }
+
+  img { display: block; margin: 1.4em auto 0.4em; max-width: 100%; height: auto; }
+
+  pre {
+    background: #f4f8fb;
+    border: 1px solid #d7e7f3;
+    border-radius: 4px;
+    padding: 1em;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  code { background: $sky-pale2; }
+  pre code { background: transparent; }
+
+  hr { border: none; border-top: 1px solid #d7e7f3; margin: 2em 0; }
+  ul, ol { margin-bottom: 1em; }
+  li { margin: 0.25em 0; }
+
+  /* 数式がはみ出す場合は横スクロール */
+  mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+}
+
+/* ===== スマートフォン向け ===== */
+@media screen and (max-width: 600px) {
+  .ilc {
+    font-size: 15.5px;
+    line-height: 1.85;
+    h2 { font-size: 1.25em; padding: 0.3em 0.55em; }
+    h3 { font-size: 1.08em; }
+    pre { font-size: 12.5px; padding: 0.8em; }
+    table { font-size: 0.88em; }
+  }
+  .wrapper { padding-left: 14px; padding-right: 14px; }
+}

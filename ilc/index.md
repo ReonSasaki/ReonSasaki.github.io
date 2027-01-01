@@ -4,7 +4,7 @@ title: 反復学習制御（ILC）実践入門
 permalink: /ilc/
 ---
 
-# 反復学習制御（ILC）実践入門
+<div class="ilc" markdown="1">
 
 **このページでわかること**
 
@@ -257,3 +257,5 @@ for trial in range(15):
 ---
 
 更新履歴：2027-01-01 初版公開
+
+</div>
